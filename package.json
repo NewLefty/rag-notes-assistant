@@ -1,0 +1,33 @@
+{
+  "name": "notes-assistant",
+  "version": "0.1.0",
+  "description": "Portfolio project: answers questions from a personal markdown knowledge base with citations, says when the notes don't cover a question, and exposes it to Claude as an MCP tool.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "notes-assistant-mcp": "src/mcp-server.js"
+  },
+  "scripts": {
+    "index": "node src/cli.js index",
+    "ask": "node src/cli.js ask",
+    "eval": "node eval/run-eval.js",
+    "mcp": "node src/mcp-server.js",
+    "test": "NOTES_SKIP_DOTENV=1 node --test test/*.test.js",
+    "compare": "node eval/compare.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "@trigger.dev/sdk": "^4.9.3",
+    "@trigger.dev/slack": "^4.9.3",
+    "ai": "^7.1.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "trigger.dev": "^4.9.3"
+  }
+}

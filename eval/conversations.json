@@ -1,0 +1,139 @@
+{
+  "version": "v1",
+  "written": "2026-12-04",
+  "note": "Multi-turn cases for the Slack conversation (Build 2b). Earlier turns are fixed text, so each case tests one rewrite plus the unchanged answer pipeline. Expected answers come from the same notes as eval/questions.json.",
+  "cases": [
+    {
+      "id": "C1",
+      "kind": "follow-up",
+      "history": [
+        { "role": "user", "text": "How many automation runs does Airtable's Free plan include?" },
+        { "role": "assistant", "text": "100 per month per workspace; every trigger counts as a run." }
+      ],
+      "message": "What about Team and Business?",
+      "expected_action": "search",
+      "must_mention": ["airtable", "team", "business"],
+      "answerable": true,
+      "expected_answer": "Team: 25,000 and Business: 100,000 automation runs per workspace per month.",
+      "expected_sources": [
+        { "vault": "Airtable Brain", "path": "collaboration/plans-and-limits.md" },
+        { "vault": "Airtable Brain", "path": "collaboration/free-plan-interfaces-and-automations.md" }
+      ]
+    },
+    {
+      "id": "C2",
+      "kind": "follow-up",
+      "history": [
+        { "role": "user", "text": "How long does Meta's deduplication window last for browser and server events?" },
+        { "role": "assistant", "text": "48 hours from the first event carrying that event_id." }
+      ],
+      "message": "And which one wins if both arrive close together?",
+      "expected_action": "search",
+      "must_mention": ["browser", "server"],
+      "answerable": true,
+      "expected_answer": "When the browser and server events arrive within about 5 minutes of each other, the browser event is favored.",
+      "expected_sources": [{ "vault": "Meta Brain", "path": "tracking/event-deduplication.md" }]
+    },
+    {
+      "id": "C3",
+      "kind": "follow-up",
+      "history": [
+        { "role": "user", "text": "How does Meta dedupe browser and server events?" },
+        { "role": "assistant", "text": "They share an event_id, and Meta deduplicates events received within 48 hours of the first one with that event_id." }
+      ],
+      "message": "What about offline or CRM events?",
+      "expected_action": "search",
+      "must_mention": ["meta", "offline"],
+      "answerable": true,
+      "expected_answer": "Offline or CRM events dedupe by order_id (or user fields) within a 7-day window.",
+      "expected_sources": [{ "vault": "Meta Brain", "path": "tracking/event-deduplication.md" }]
+    },
+    {
+      "id": "C4",
+      "kind": "follow-up",
+      "history": [
+        { "role": "user", "text": "What's the character limit for a Google Business Profile description?" },
+        { "role": "assistant", "text": "750 characters (official), with no links allowed." }
+      ],
+      "message": "And how many service areas can it list?",
+      "expected_action": "search",
+      "must_mention": ["google business profile", "service area"],
+      "answerable": true,
+      "expected_answer": "Up to 20 service areas.",
+      "expected_sources": [{ "vault": "Local AI Visibility Brain", "path": "platforms/google-business-profile.md" }]
+    },
+    {
+      "id": "C5",
+      "kind": "follow-up",
+      "history": [
+        { "role": "user", "text": "What's the character limit for a Google Business Profile description?" },
+        { "role": "assistant", "text": "750 characters (official), with no links allowed." }
+      ],
+      "message": "What about a Facebook business page intro?",
+      "expected_action": "search",
+      "must_mention": ["facebook", "intro"],
+      "must_not_mention": ["google business profile"],
+      "answerable": true,
+      "expected_answer": "A Facebook business page Intro can be 100 characters (official).",
+      "expected_sources": [{ "vault": "Local AI Visibility Brain", "path": "platforms/facebook-business-pages.md" }]
+    },
+    {
+      "id": "C6",
+      "kind": "topic switch",
+      "history": [
+        { "role": "user", "text": "How many automation runs does Airtable's Free plan include?" },
+        { "role": "assistant", "text": "100 per month per workspace; every trigger counts as a run." }
+      ],
+      "message": "Different question: what triggers the Smart Bidding learning period, and how long does it last?",
+      "expected_action": "search",
+      "must_mention": ["smart bidding", "learning"],
+      "must_not_mention": ["airtable"],
+      "answerable": true,
+      "expected_answer": "Only a new bid strategy, a composition change or a goal change triggers it, and it lasts at most 7 days. Budget, target, creative and targeting changes don't trigger it.",
+      "expected_sources": [
+        { "vault": "Google Brain", "path": "practitioners/smart-bidding.md" },
+        { "vault": "Google Brain", "path": "bidding/portfolio-bid-strategies.md" },
+        { "vault": "Google Brain", "path": "bidding/bid-strategy-diagnostics.md" },
+        { "vault": "Google Brain", "path": "sources/google-ads-help-bid-strategy-statuses.md" }
+      ]
+    },
+    {
+      "id": "C7",
+      "kind": "follow-up the notes don't cover",
+      "history": [
+        { "role": "user", "text": "How does Meta dedupe browser and server events?" },
+        { "role": "assistant", "text": "They share an event_id, and Meta deduplicates events received within 48 hours of the first one with that event_id." }
+      ],
+      "message": "How do I set that up for Snapchat instead?",
+      "expected_action": "search",
+      "must_mention": ["snapchat"],
+      "answerable": false
+    },
+    {
+      "id": "C8",
+      "kind": "vague, no context",
+      "history": [],
+      "message": "How do I fix it?",
+      "expected_action": "clarify"
+    },
+    {
+      "id": "C9",
+      "kind": "vague, no context",
+      "history": [],
+      "message": "what's the limit?",
+      "expected_action": "clarify"
+    },
+    {
+      "id": "C10",
+      "kind": "vague after a thread",
+      "history": [
+        { "role": "user", "text": "How many automation runs does Airtable's Free plan include?" },
+        { "role": "assistant", "text": "100 per month per workspace; every trigger counts as a run." },
+        { "role": "user", "text": "What's the character limit for a Google Business Profile description?" },
+        { "role": "assistant", "text": "750 characters (official), with no links allowed." }
+      ],
+      "message": "Is that the same on the other one?",
+      "expected_action": "clarify"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "label": "heading-vector",
+  "index": "heading-v1",
+  "mode": "vector",
+  "questions_version": "v1.1",
+  "models": {
+    "answer": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-5",
+    "embed": "mongodb/voyage-4"
+  },
+  "runs": [
+    {
+      "run_id": "eval-2026-12-05T01-23-37-131Z-heading-vector",
+      "date": "2026-12-05T01:25:11.550Z",
+      "summary": {
+        "overall": 93.3,
+        "answer_accuracy": 91.7,
+        "correct": 20,
+        "partial": 4,
+        "wrong": 0,
+        "wrongly_refused": 0,
+        "citation_accuracy": 91.7,
+        "retrieval_recall": 100,
+        "correct_refusals": "6/6",
+        "refusal_accuracy": 100,
+        "invalid_citation_answers": 2,
+        "errors": 0,
+        "cost_usd": 0.065263,
+        "median_latency_ms": 1710,
+        "judge_cost_usd": 0.04588
+      }
+    },
+    {
+      "run_id": "eval-2026-12-05T01-25-12-139Z-heading-vector",
+      "date": "2026-12-05T01:26:37.955Z",
+      "summary": {
+        "overall": 88.3,
+        "answer_accuracy": 85.4,
+        "correct": 18,
+        "partial": 5,
+        "wrong": 0,
+        "wrongly_refused": 1,
+        "citation_accuracy": 95.7,
+        "retrieval_recall": 100,
+        "correct_refusals": "6/6",
+        "refusal_accuracy": 100,
+        "invalid_citation_answers": 1,
+        "errors": 0,
+        "cost_usd": 0.063997,
+        "median_latency_ms": 1561,
+        "judge_cost_usd": 0.04477
+      }
+    },
+    {
+      "run_id": "eval-2026-12-05T01-26-38-352Z-heading-vector",
+      "date": "2026-12-05T01:28:06.699Z",
+      "summary": {
+        "overall": 86.7,
+        "answer_accuracy": 83.3,
+        "correct": 17,
+        "partial": 6,
+        "wrong": 0,
+        "wrongly_refused": 1,
+        "citation_accuracy": 95.7,
+        "retrieval_recall": 100,
+        "correct_refusals": "6/6",
+        "refusal_accuracy": 100,
+        "invalid_citation_answers": 2,
+        "errors": 0,
+        "cost_usd": 0.063291,
+        "median_latency_ms": 1652,
+        "judge_cost_usd": 0.044032
+      }
+    }
+  ],
+  "mean_overall": 89.4,
+  "floor_overall": 86.7
+}

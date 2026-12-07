@@ -1,0 +1,6 @@
+{
+  "redactions": [
+    { "vault": "Fixture Brain", "path": "tracking/sample-note.md", "find": "Example Client Co", "replace": "[a client]" }
+  ],
+  "banned_terms": ["Example Client"]
+}

@@ -1,0 +1,401 @@
+{
+  "version": "v1.1",
+  "approved": "2026-12-04 by Donald",
+  "questions": [
+    {
+      "id": 1,
+      "question": "How far back can I backdate a GA4 Measurement Protocol event?",
+      "answerable": true,
+      "expected_answer": "Up to 72 hours, using timestamp_micros (in microseconds, not milliseconds).",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/ga4-measurement-protocol.md"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "question": "Why do my Measurement Protocol events show as \"(not set) / (not set)\" in GA4 reports?",
+      "answerable": true,
+      "expected_answer": "They are missing the browser session's client_id and session_id. Capture both in the browser and pass them through to the server-side event.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/ga4-measurement-protocol.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "sources/google-analytics-help-measurement-protocol-overview.md"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "question": "What's the difference between Basic and Advanced consent mode when a visitor rejects cookies?",
+      "answerable": true,
+      "expected_answer": "Basic mode blocks the tags entirely, so no data is sent. Advanced mode lets tags fire cookieless pings, and GA4 models the missing journeys. Advanced is the default recommendation.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/consent-mode-v2.md"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "question": "After June 15, 2026, what controls whether GA4 data is shared with linked Google Ads accounts?",
+      "answerable": true,
+      "expected_answer": "Consent mode's ad_storage alone. Turning off Google Signals no longer stops Ads data sharing.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/consent-mode-v2.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "sources/google-analytics-data-controls-update-2026.md"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "question": "When setting up enhanced conversions in Google Tag Manager, what goes in the Conversion ID field, and what mistake poisons the match data?",
+      "answerable": true,
+      "expected_answer": "The Conversion ID is numbers only, without the AW- prefix. Automatic collection can scrape the business's own email or phone from the footer or contact block and send it as the visitor's data.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/enhanced-conversions-for-web.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "sources/loves-data-enhanced-conversions-user-provided-data.md"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "question": "What's the difference between gbraid and wbraid?",
+      "answerable": true,
+      "expected_answer": "wbraid is the iOS web conversion click parameter; gbraid is the iOS app conversion click parameter (Search, Shopping, Display, PMax). On some iOS clicks no gclid is added at all, so both should be captured.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/gclid-gbraid-wbraid-capture.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "sources/google-ads-help-ios14-campaign-measurement.md"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "question": "Do offline conversion imports work for Local Services Ads leads?",
+      "answerable": true,
+      "expected_answer": "No. Offline conversion imports key on a gclid captured from a landing page URL, and Local Services Ads have no click, landing page or form.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/offline-conversion-tracking.md"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "question": "What triggers the Smart Bidding learning period, and how long does it last?",
+      "answerable": true,
+      "expected_answer": "Only a new bid strategy, a composition change or a goal change, and it lasts at most 7 days. Budget, target, creative and targeting changes don't trigger it.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "practitioners/smart-bidding.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "bidding/portfolio-bid-strategies.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "bidding/bid-strategy-diagnostics.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "sources/google-ads-help-bid-strategy-statuses.md"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "question": "When did the Google Data Manager API become generally available?",
+      "answerable": true,
+      "expected_answer": "Version 1.3 on October 6, 2025.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/data-manager-api.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "sources/google-data-manager-api-release-notes.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "practitioners/google-data-manager.md"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "question": "Are lawyers eligible for Local Services Ads in the UK?",
+      "answerable": true,
+      "expected_answer": "No. Lawyers are eligible in the US but not in the UK; category availability differs by country.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "campaigns/lsa-eligibility-and-categories.md"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "question": "How long does Meta's deduplication window last for browser and server events, and which one wins if both arrive close together?",
+      "answerable": true,
+      "expected_answer": "48 hours from the first event with that event_id. When both arrive within about 5 minutes, the browser event is favored.",
+      "expected_sources": [
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/event-deduplication.md"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "question": "How do offline or CRM events dedupe in Meta?",
+      "answerable": true,
+      "expected_answer": "By order_id (or user fields) within a 7-day window.",
+      "expected_sources": [
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/event-deduplication.md"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "question": "What is Event Match Quality and what's usually the best first step to raise it?",
+      "answerable": true,
+      "expected_answer": "A score out of 10 for how well the customer information sent from the server matches events to Meta accounts. The usual best first step is sending fbc and fbp from the _fbc and _fbp cookies.",
+      "expected_sources": [
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/event-match-quality.md"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "question": "Why might a lead account see 0% deduplication even with an event_id set up?",
+      "answerable": true,
+      "expected_answer": "Parallel browser tracking, such as plugins or a second pixel, sends browser events without the shared event_id, so they can't be matched to the server events.",
+      "expected_sources": [
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/event-deduplication.md"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "question": "How long do CallRail call events take to show up in Meta?",
+      "answerable": true,
+      "expected_answer": "About 30 minutes.",
+      "expected_sources": [
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/call-and-message-tracking.md"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "question": "How many automation runs does Airtable's Free plan include?",
+      "answerable": true,
+      "expected_answer": "100 per month per workspace; every trigger counts as a run.",
+      "expected_sources": [
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/plans-and-limits.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/free-plan-interfaces-and-automations.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "automations/button-triggered-automations.md"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "question": "How many automation runs do Airtable's Team and Business plans include?",
+      "answerable": true,
+      "expected_answer": "Team: 25,000 and Business: 100,000 per workspace per month.",
+      "expected_sources": [
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/plans-and-limits.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/free-plan-interfaces-and-automations.md"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "question": "How many editors and commenters does Airtable's Free plan allow?",
+      "answerable": true,
+      "expected_answer": "5 collaborators with Owner, Creator or Editor access, and 50 commenters.",
+      "expected_sources": [
+        {
+          "vault": "Airtable Brain",
+          "path": "interfaces/interface-permissions-and-sharing.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/plans-and-limits.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/free-plan-interfaces-and-automations.md"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "question": "How many levels of nested record pages can interface-only collaborators open in Airtable?",
+      "answerable": true,
+      "expected_answer": "3 levels; a 4th level does not open.",
+      "expected_sources": [
+        {
+          "vault": "Airtable Brain",
+          "path": "interfaces/interface-permissions-and-sharing.md"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "question": "What's the character limit for a Google Business Profile description?",
+      "answerable": true,
+      "expected_answer": "750 characters (official), with no links allowed.",
+      "expected_sources": [
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "platforms/google-business-profile.md"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "question": "How many service areas can a Google Business Profile list?",
+      "answerable": true,
+      "expected_answer": "Up to 20.",
+      "expected_sources": [
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "platforms/google-business-profile.md"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "question": "Does ChatGPT read Bing Places listings?",
+      "answerable": true,
+      "expected_answer": "No. ChatGPT's local answers come from Bing search results and licensed Yelp content, not from business-managed Bing Places listings.",
+      "expected_sources": [
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "platforms/bing-places.md"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "question": "Will marking up my own Google reviews with schema get stars in Google Search?",
+      "answerable": true,
+      "expected_answer": "No. Reviews a business controls about itself, including a Google or Facebook reviews widget, are ineligible for star review snippets on its own LocalBusiness or Organization pages.",
+      "expected_sources": [
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "schema/review-schema.md"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "question": "How long can a Facebook business page Intro be?",
+      "answerable": true,
+      "expected_answer": "100 characters (official).",
+      "expected_sources": [
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "platforms/facebook-business-pages.md"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "question": "How do I set up an abandoned cart flow in Klaviyo?",
+      "answerable": false,
+      "expected_answer": "Not in my notes.",
+      "expected_sources": [],
+      "note": "Off-topic: no note covers it."
+    },
+    {
+      "id": 26,
+      "question": "How do I set up the Snapchat Conversions API?",
+      "answerable": false,
+      "expected_answer": "Not in my notes.",
+      "expected_sources": [],
+      "note": "Off-topic: no note covers it."
+    },
+    {
+      "id": 27,
+      "question": "What does Salesforce Marketing Cloud cost?",
+      "answerable": false,
+      "expected_answer": "Not in my notes.",
+      "expected_sources": [],
+      "note": "Off-topic: no note covers it."
+    },
+    {
+      "id": 28,
+      "question": "What's a good bidding strategy for Amazon Sponsored Products?",
+      "answerable": false,
+      "expected_answer": "Not in my notes.",
+      "expected_sources": [],
+      "note": "Off-topic: no note covers it."
+    },
+    {
+      "id": 29,
+      "question": "How do I link databases with relations in Notion?",
+      "answerable": false,
+      "expected_answer": "Not in my notes.",
+      "expected_sources": [],
+      "note": "Off-topic: no note covers it."
+    },
+    {
+      "id": 30,
+      "question": "Do interface-only collaborators count toward the Airtable Free plan's 5-editor cap?",
+      "answerable": false,
+      "expected_answer": "Not in my notes.",
+      "expected_sources": [],
+      "note": "Near miss: the notes cover the topic but say the sources don't answer this."
+    }
+  ],
+  "changes": [
+    "v1.1 (2026-12-04): after a hand check of the first run, added 7 source-summary notes that state the same facts as alternate expected sources (Q2, Q4, Q5, Q6, Q8, Q9), and reworded Q18 from 'a Free Airtable base' to 'Airtable's Free plan' because the limits are per workspace. Approved questions otherwise unchanged."
+  ]
+}

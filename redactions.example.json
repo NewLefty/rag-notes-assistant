@@ -1,0 +1,6 @@
+{
+  "redactions": [
+    { "vault": "Example Brain", "path": "folder/note.md", "find": "Real Client Name", "replace": "[a dental practice]" }
+  ],
+  "banned_terms": ["Real Client Name"]
+}
