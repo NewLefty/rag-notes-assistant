@@ -11,14 +11,18 @@ export const slackEndpoint = webhooks.endpoint.define({
   description: 'Notes assistant Slack app (portfolio demo, one test workspace)',
 });
 
+const MAX_ATTEMPTS = 2;
+
 export const answerSlackMessage = webhook({
   id: 'answer-slack-message',
   endpoint: slackEndpoint,
   filter: SLACK_FILTER,
-  retry: { maxAttempts: 2 },
+  retry: { maxAttempts: MAX_ATTEMPTS },
   maxDuration: 120,
-  onEvent: async ({ event }) => {
-    const out = await handleSlackEvent(event, productionDeps());
+  onEvent: async ({ event, ctx }) => {
+    // Development doesn't retry (trigger.config.mjs), so its first attempt is also its last.
+    const lastAttempt = ctx.environment.type === 'DEVELOPMENT' || ctx.attempt.number >= MAX_ATTEMPTS;
+    const out = await handleSlackEvent(event, { ...productionDeps(), lastAttempt });
     logger.info('Slack event handled', out);
     return out;
   },

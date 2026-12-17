@@ -70,7 +70,7 @@ export function formatScorecard(label, s) {
   return [
     `Scorecard: ${label}`,
     `  Overall score              ${s.overall}%`,
-    `  Answer accuracy (24)       ${s.answer_accuracy}%  (${s.correct} correct, ${s.partial} partial, ${s.wrong} wrong, ${s.wrongly_refused} wrongly refused)`,
+    `  Answer accuracy (${String(s.correct + s.partial + s.wrong + s.wrongly_refused).padEnd(2)})       ${s.answer_accuracy}%  (${s.correct} correct, ${s.partial} partial, ${s.wrong} wrong, ${s.wrongly_refused} wrongly refused)`,
     `  Citation points to note    ${s.citation_accuracy}% of answered`,
     `  Right note retrieved       ${s.retrieval_recall}%`,
     `  Correct refusals           ${s.correct_refusals}`,

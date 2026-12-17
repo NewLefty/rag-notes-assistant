@@ -1,0 +1,146 @@
+{
+  "version": "multihop-v1",
+  "approved": "2026-12-08 by Donald",
+  "status": "Approved 2026-12-08.",
+  "notes": "Harder questions: each answerable one needs facts from 2 or 3 linked notes. Kept apart from questions.json so scores on question set v1.1 stay comparable.",
+  "questions": [
+    {
+      "id": 101,
+      "question": "I send CRM stage events to Meta for my Instant Form leads. Can I check their Event Match Quality score, and which match key matters most for those events?",
+      "answerable": true,
+      "expected_answer": "No. Event Match Quality is only available for web events; for conversion-leads (CRM) and offline events you need a Meta representative for match-quality guidance. For CRM lead events the key is the Meta lead_id (the 15 to 17 digit leadgen_id): Meta rates it highest priority, and events without a valid lead_id are rejected. Click ID and hashed email are the fallbacks.",
+      "expected_sources": [
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/event-match-quality.md"
+        },
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/crm-and-offline-conversions.md"
+        },
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/customer-information-parameters.md"
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "question": "For sending CRM stages back to Meta, what plays the role of the Instant Form lead_id for website form leads, and why can it go missing for Safari visitors?",
+      "answerable": true,
+      "expected_answer": "The click ID: the fbc value (built from fbclid and stored in the _fbc cookie), copied into hidden form fields and stored in the CRM, then sent with the CAPI event. Safari's tracking prevention caps cookies set by JavaScript on an ad-click landing page to 24 hours (and deletes them after 7 days without interaction), and the Pixel sets _fbc with JavaScript, so capture it into the form on the landing visit.",
+      "expected_sources": [
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/click-id-capture.md"
+        },
+        {
+          "vault": "Meta Brain",
+          "path": "tracking/crm-and-offline-conversions.md"
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "question": "I'm building a new offline conversion upload in late 2026 for leads that arrive with a GBRAID. Can I use the Google Ads API for it, and what count setting does the conversion action need?",
+      "answerable": true,
+      "expected_answer": "Not as a new adopter: since June 15, 2026 the Google Ads API accepts no new adopters of offline conversion imports (they get CUSTOMER_NOT_ALLOWLISTED_FOR_THIS_FEATURE), so use Data Manager (the UI or the Data Manager API). BRAID-keyed imports need the conversion count set to Every, with a unique order ID per lead to avoid double counting.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/offline-conversion-tracking.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "tracking/gclid-gbraid-wbraid-capture.md"
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "question": "A home services client runs both Search campaigns and Local Services Ads. How does each kind of lead get joined back to the ad in the CRM, and can closed-job values be sent back to Google for both?",
+      "answerable": true,
+      "expected_answer": "Search leads join on the GCLID captured in a hidden form field (with hashed email or phone as the backup key through Enhanced Conversions for Leads), and closed-job values can be imported as offline conversions. Local Services Ads have no click, landing page or GCLID; leads join on the local_services_lead lead ID pulled from the Google Ads API, and those leads are read-only, so no job value can be sent back. The only write is a ProvideLeadFeedback rating.",
+      "expected_sources": [
+        {
+          "vault": "Google Brain",
+          "path": "tracking/lsa-lead-measurement.md"
+        },
+        {
+          "vault": "Google Brain",
+          "path": "tracking/offline-conversion-tracking.md"
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "question": "On Airtable's Free plan, can an interface button run an automation that uses a script, and how much does each click cost against the plan's limits?",
+      "answerable": true,
+      "expected_answer": "The button and its \"When a button is clicked\" trigger work on all plans, Free included, but the \"Run a script\" action is unavailable on Free (Team unlocks it). Each click that fires the trigger uses one automation run, and Free has 100 runs per month for the whole workspace (failed runs count too).",
+      "expected_sources": [
+        {
+          "vault": "Airtable Brain",
+          "path": "automations/button-triggered-automations.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/free-plan-interfaces-and-automations.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/plans-and-limits.md"
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "question": "Can I give a client their own Airtable portal login on the Free plan, and if I upgrade, how deep can the client click into nested record pages?",
+      "answerable": true,
+      "expected_answer": "No. Portals is a paid add-on that can't be bought on Free; it needs Team or higher (Team starts at $120 a month for 15 portal seats, and the owner must sign in with a work email). Portal guests have the same limits as interface-only collaborators, so they can open at most 3 levels of nested record pages.",
+      "expected_sources": [
+        {
+          "vault": "Airtable Brain",
+          "path": "collaboration/portals-external-collaborators.md"
+        },
+        {
+          "vault": "Airtable Brain",
+          "path": "interfaces/interface-permissions-and-sharing.md"
+        }
+      ]
+    },
+    {
+      "id": 107,
+      "question": "Which single listing helps a local business show up in both Siri and ChatGPT local answers, and why?",
+      "answerable": true,
+      "expected_answer": "Yelp. Apple Maps, which Siri uses, licenses Yelp content, so the notes say to optimize Yelp first and then claim Apple Business. ChatGPT doesn't read Bing Places directly, but it shows licensed Yelp content under Yelp's 2026 OpenAI deal and often cites Yelp among the sources it picks from Bing's web results.",
+      "expected_sources": [
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "platforms/apple-maps.md"
+        },
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "platforms/bing-places.md"
+        },
+        {
+          "vault": "Local AI Visibility Brain",
+          "path": "platforms/yelp.md"
+        }
+      ]
+    },
+    {
+      "id": 108,
+      "question": "How do I deduplicate TikTok Pixel and TikTok Events API events?",
+      "answerable": false,
+      "expected_answer": "Not in my notes. The notes cover Meta's event_id deduplication, not TikTok.",
+      "expected_sources": []
+    },
+    {
+      "id": 109,
+      "question": "What does a 50-seat Airtable Portals pack cost on the Team plan?",
+      "answerable": false,
+      "expected_answer": "Not in my notes. The notes give a price only for the 15-seat pack and say larger packs aren't priced in the docs.",
+      "expected_sources": []
+    }
+  ]
+}

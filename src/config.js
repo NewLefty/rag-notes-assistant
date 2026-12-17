@@ -45,28 +45,42 @@ export const INDEXES = {
   'fixed-v1': { chunker: 'fixed', targetTokens: 420, overlapTokens: 60 },
 };
 export const DEFAULT_INDEX = process.env.NOTES_INDEX || 'heading-v1';
-// Defaults chosen from the eval (docs/experiments.md): heading chunks with vector-only search.
-export const DEFAULT_MODE = process.env.NOTES_RETRIEVAL || 'vector';
+// Defaults chosen from the eval (docs/experiments.md): heading chunks, vector search plus rare-word matches.
+export const DEFAULT_MODE = process.env.NOTES_RETRIEVAL || 'vector-rare';
 export const TOP_K = 8;
+// Extra passages 'vector-rare' mode adds for the question's rarest words (2026-12-15, docs/experiments.md round 4).
+export const RARE_WORD_EXTRA = 2;
+
+// Answer settings compared in docs/experiments.md: prompt v2 beat v1; effort medium and reranking did not help (2026-12-08).
+// v3 (a rule against naming passages) scored lower, so src/ask.js rewords those answers instead (2026-12-15).
+export const ANSWER_PROMPT = process.env.NOTES_PROMPT || 'v2';
+export const ANSWER_EFFORT = process.env.NOTES_EFFORT || 'low';
+
+// Optional reranking (2026-12-08 experiment): take RERANK_CANDIDATES by vector search, rerank them, keep TOP_K.
+export const RERANK = process.env.NOTES_RERANK === '1';
+export const RERANK_CANDIDATES = 30;
 
 export const MODELS = {
   answer: 'claude-haiku-5-5',
   judge: 'claude-sonnet-5-5',
   embed: 'mongodb/voyage-4',
+  rerank: 'mongodb/rerank-3',
 };
 export const EMBED_DIMENSIONS = 1024;
 
 // USD per million tokens, read 2026-12-04 from platform.claude.com/docs/en/about-claude/pricing
-// and the OpenRouter embeddings catalog (openrouter.ai/api/v1/embeddings/models).
+// and the OpenRouter embeddings catalog (openrouter.ai/api/v1/embeddings/models). rerank-3 read 2026-12-08
+// from the OpenRouter rerank catalog (openrouter.ai/api/v1/rerank/models).
 export const PRICES = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5, inputLong: 0.5, outputLong: 2.5, longAbove: 100_000 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'mongodb/voyage-4': { input: 0.06 },
+  'mongodb/rerank-3': { input: 0.05 },
 };
 
 export function requireEnv(...names) {
   const missing = names.filter((n) => !process.env[n]);
   if (missing.length) {
-    throw new Error(`Missing ${missing.join(', ')}. Add ${missing.length > 1 ? 'them' : 'it'} to notes-assistant/.env (see .env.example).`);
+    throw new Error(`Missing ${missing.join(', ')}. Add ${missing.length > 1 ? 'them' : 'it'} to notes-assistant/.env (see .env.example), or to the Trigger.dev project's environment variables for the cloud bot.`);
   }
 }

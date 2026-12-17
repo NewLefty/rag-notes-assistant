@@ -4,6 +4,9 @@ import { DEFAULT_INDEX, DEFAULT_MODE, MODELS, requireEnv } from './config.js';
 import { rewriteQuestion } from './conversation.js';
 import { claudeCost, round6 } from './cost.js';
 import { claimEvent, countRecentTurns, logQuestion, releaseEvent, setFeedback } from './store.js';
+import { FEEDBACK_ACTION, blocksAfterFeedback, botIsIn, cleanText, parseSlackEvent, slackApi } from '../supabase/functions/slack-receiver/slack-events.js';
+
+export { blocksAfterFeedback, cleanText, parseSlackEvent, slackApi };
 
 // The Slack side of the notes assistant (Build 2b, demo). Trigger.dev's hosted endpoint checks Slack's
 // signature, answers Slack within its 3 seconds and drops Slack's retries before any of this runs.
@@ -12,7 +15,6 @@ import { claimEvent, countRecentTurns, logQuestion, releaseEvent, setFeedback } 
 export const RATE_LIMIT_PER_HOUR = 30;
 const HOUR_MS = 60 * 60 * 1000;
 const HISTORY_LIMIT = 10;
-const FEEDBACK_ACTIONS = { feedback_up: 'up', feedback_down: 'down' };
 
 // Checked by Trigger.dev before a run starts, so ordinary channel chatter costs nothing: button clicks,
 // @mentions, direct messages, and replies inside threads (the code then answers only threads it is in).
@@ -20,52 +22,6 @@ export const SLACK_FILTER =
   "event.type == 'block_actions' || event.event.type == 'app_mention' || (event.event.type == 'message' && event.event.bot_id == null && event.event.subtype == null && (event.event.channel_type == 'im' || event.event.thread_ts != null))";
 
 export const hashUser = (userId, salt) => createHash('sha256').update(`${salt}:${userId}`).digest('hex');
-
-export function cleanText(text = '', botUserId) {
-  const mention = botUserId ? new RegExp(`<@${botUserId}(\\|[^>]*)?>`, 'g') : /^$/;
-  return text.replace(mention, ' ').replace(/\s+/g, ' ').trim();
-}
-
-// Sorts a verified Slack event into a feedback click, a message to answer, or something to ignore.
-export function parseSlackEvent(event) {
-  if (event?.type === 'block_actions') {
-    const action = event.actions?.find((a) => FEEDBACK_ACTIONS[a.action_id]);
-    if (!action) return { kind: 'ignore', reason: 'not a feedback button' };
-    return {
-      kind: 'feedback',
-      feedback: FEEDBACK_ACTIONS[action.action_id],
-      logId: action.value,
-      channel: event.channel?.id ?? event.container?.channel_id,
-      messageTs: event.container?.message_ts ?? event.message?.ts,
-      blocks: event.message?.blocks ?? [],
-    };
-  }
-  if (event?.type !== 'event_callback' || !event.event) return { kind: 'ignore', reason: `event type ${event?.type}` };
-  const e = event.event;
-  const botUserId = event.authorizations?.[0]?.user_id ?? null;
-  if (e.bot_id || e.subtype || !e.user || e.user === botUserId) return { kind: 'ignore', reason: 'bot message or edit' };
-  const isMention = e.type === 'app_mention';
-  const isDm = e.type === 'message' && e.channel_type === 'im';
-  const isThreadReply = e.type === 'message' && !isDm && Boolean(e.thread_ts);
-  if (!isMention && !isDm && !isThreadReply) return { kind: 'ignore', reason: 'not addressed to the bot' };
-  const text = cleanText(e.text, botUserId);
-  if (!text) return { kind: 'ignore', reason: 'empty message' };
-  return {
-    kind: 'message',
-    teamId: event.team_id,
-    channel: e.channel,
-    user: e.user,
-    text,
-    ts: e.ts,
-    threadTs: e.thread_ts ?? e.ts,
-    botUserId,
-    // A thread reply that doesn't mention the bot is answered only in threads the bot is already in.
-    needsBotInThread: isThreadReply,
-    // One key per Slack message. Slack's retries, Trigger.dev run retries and the app_mention plus
-    // message events Slack sends for one message all map to it.
-    eventKey: `${event.team_id}:${e.channel}:${e.ts}`,
-  };
-}
 
 // Thread messages before the current one, as conversation turns for the rewrite step.
 export function threadHistory(replies, { currentTs, botUserId }) {
@@ -82,19 +38,73 @@ const escapeSlack = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const toMrkdwn = (s) => escapeSlack(s).replace(/\*\*(.+?)\*\*/g, '*$1*');
 const clip = (s, n = 2900) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
+// Slack's own thumbs up / thumbs down control (docs.slack.dev, feedback buttons element, read 2026-12-15).
 export function feedbackBlock(logId) {
+  const button = (feedback, text, label) => ({ text: { type: 'plain_text', text }, value: `${feedback}:${logId}`, accessibility_label: label });
   return {
-    type: 'actions',
+    type: 'context_actions',
     block_id: 'feedback',
     elements: [
-      { type: 'button', action_id: 'feedback_up', text: { type: 'plain_text', text: '👍 Helpful', emoji: true }, value: String(logId) },
-      { type: 'button', action_id: 'feedback_down', text: { type: 'plain_text', text: '👎 Not helpful', emoji: true }, value: String(logId) },
+      {
+        type: 'feedback_buttons',
+        action_id: FEEDBACK_ACTION,
+        positive_button: button('up', 'Helpful', 'Mark this answer as helpful'),
+        negative_button: button('down', 'Not helpful', 'Mark this answer as not helpful'),
+      },
     ],
   };
 }
 
-// The reply for one answered (or refused) question: answer, sources with quotes, what was searched,
-// and the feedback buttons. Returns { text, blocks }; text is the notification fallback.
+// "Automations Basics, Airtable" instead of "Airtable Brain / automations/automations-basics.md".
+// The first part of a chunk's heading trail is the note's title; a note without one falls back to its file name.
+export function noteName({ vault, path, heading }) {
+  const file = path.replace(/\.md$/, '').split('/').pop();
+  let title = (heading ?? '').split(' > ')[0].replace(/^Source:\s*/i, '').trim();
+  if (!title || title === file) title = file.replace(/-/g, ' ').replace(/^./, (ch) => ch.toUpperCase());
+  return `${clip(title, 100)}, ${vault.replace(/ Brain$/, '')}`;
+}
+
+// Takes the markdown out of a quote for display: bold markers, line breaks, and the outer pipes of a table row.
+export const cleanQuote = (quote) =>
+  quote.replace(/\*\*/g, '').replace(/\s+/g, ' ').replace(/^[\s|>]+|[\s|]+$/g, '');
+
+// A container holds at most 10 child blocks (docs.slack.dev, container block, read 2026-12-15).
+const MAX_CONTAINER_BLOCKS = 10;
+
+// The closed "Sources (3), quotes checked" section: one block per note, its quotes underneath.
+// Only citations that passed the quote check reach this point, so the title is always true.
+export function sourcesBlock(citations) {
+  const notes = new Map();
+  for (const c of citations) {
+    const key = `${c.vault}/${c.path}`;
+    if (!notes.has(key)) notes.set(key, { name: noteName(c), quotes: [] });
+    const { quotes } = notes.get(key);
+    const quote = cleanQuote(c.quote);
+    if (!quotes.includes(quote)) quotes.push(quote);
+  }
+  const all = [...notes.values()];
+  const shown = all.length > MAX_CONTAINER_BLOCKS ? all.slice(0, MAX_CONTAINER_BLOCKS - 1) : all;
+  const children = shown.map(({ name, quotes }) => ({
+    type: 'section',
+    text: { type: 'mrkdwn', text: clip([`*${escapeSlack(name)}*`, ...quotes.map((q) => `> "${escapeSlack(q)}"`)].join('\n')) },
+  }));
+  if (shown.length < all.length) {
+    children.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `And ${all.length - shown.length} more notes.` }] });
+  }
+  return {
+    type: 'container',
+    block_id: 'sources',
+    title: { type: 'plain_text', text: `Sources (${all.length}), ${citations.length === 1 ? 'quote' : 'quotes'} checked` },
+    width: 'full',
+    is_collapsible: true,
+    default_collapsed: true,
+    child_blocks: children,
+  };
+}
+
+// The reply for one answered (or refused) question: the answer, what was searched if the question was
+// reworded, the closed sources section, and the feedback buttons. Returns { text, blocks }; text is the
+// notification fallback.
 export function answerBlocks(result, { message, rewritten }) {
   const blocks = [];
   let text;
@@ -102,28 +112,42 @@ export function answerBlocks(result, { message, rewritten }) {
     text = 'Not in my notes.';
     blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `*Not in my notes.* The ${result.retrieved.length} closest passages don't answer this.` } });
   } else {
-    text = result.answer;
+    text = result.answer.replace(/\*\*/g, '');
     blocks.push({ type: 'section', text: { type: 'mrkdwn', text: clip(toMrkdwn(result.answer)) } });
-    const sources = [];
-    for (const c of result.citations) {
-      const label = `${c.vault} / ${c.path} > ${c.heading}`;
-      if (!sources.includes(label)) sources.push(label);
-    }
-    const lines = ['*Sources*', ...sources.map((s, i) => `${i + 1}. ${escapeSlack(s)}`), '*Quotes*'];
-    for (const c of result.citations) lines.push(`> "${escapeSlack(c.quote)}" (${escapeSlack(c.path)})`);
-    blocks.push({ type: 'section', text: { type: 'mrkdwn', text: clip(lines.join('\n')) } });
   }
-  const context = rewritten && rewritten !== message ? `Searched my notes for: _${escapeSlack(rewritten)}_ · ` : '';
-  blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `${context}Portfolio demo. Answers come only from my notes.` }] });
+  if (rewritten && rewritten !== message) {
+    blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: clip(`Searched for: ${escapeSlack(rewritten)}`) }] });
+  }
+  if (result.status !== 'not_in_notes') blocks.push(sourcesBlock(result.citations));
   if (result.log_id) blocks.push(feedbackBlock(result.log_id));
   return { text, blocks };
 }
 
-// After a click: the same message, with the buttons swapped for a note of what was saved.
-export function blocksAfterFeedback(blocks, feedback) {
-  const kept = blocks.filter((b) => b.type !== 'actions');
-  kept.push({ type: 'context', elements: [{ type: 'mrkdwn', text: feedback === 'up' ? 'Feedback saved: 👍 helpful. Thanks.' : 'Feedback saved: 👎 not helpful. Thanks.' }] });
-  return kept;
+// Puts 👀 on the person's message so they can see the bot has it and is working. It is only a signal:
+// a failed reaction (missing permission, already there after a retry) must never stop the answer.
+async function acknowledge(msg, deps) {
+  try {
+    await deps.slack.react(msg.channel, msg.ts, 'eyes');
+  } catch (err) {
+    // Usual case in the cloud: the instant receiver got there first.
+    if (!err.message.includes('already_reacted')) deps.warn?.(`Could not add the eyes reaction: ${err.message}`);
+  }
+}
+
+// Tells the person their question failed, instead of leaving them with 👀 and silence. Runs while
+// something is already broken, so its own failure is only logged.
+async function apologise(msg, err, deps) {
+  try {
+    if (msg.mentionCopy) return;
+    if (msg.needsBotInThread && !botIsIn(await deps.slack.replies(msg.channel, msg.threadTs), msg)) return;
+    const text =
+      err.name === 'DatabaseError'
+        ? "I can't reach my notes right now, so I can't answer this. Please ask again in a few minutes."
+        : 'Something went wrong on my side, so I have no answer for this one. Please ask again in a few minutes.';
+    await deps.slack.post(msg.channel, msg.threadTs, text);
+  } catch (e) {
+    deps.warn?.(`Could not post the failure message: ${e.message}`);
+  }
 }
 
 const threadId = (msg) => `${msg.teamId}:${msg.channel}:${msg.threadTs}`;
@@ -157,16 +181,23 @@ export async function handleSlackEvent(event, deps) {
   }
 
   const msg = parsed;
-  if (!(await deps.claim(msg.eventKey))) return { outcome: 'duplicate', eventKey: msg.eventKey };
   const started = Date.now();
+  let claimed = false;
+  let replied = false;
   try {
+    claimed = await deps.claim(msg.eventKey);
+    if (!claimed) return { outcome: 'duplicate', eventKey: msg.eventKey };
     const userHash = hashUser(msg.user, deps.salt);
-    const reply = (text, blocks) => deps.slack.post(msg.channel, msg.threadTs, text, blocks);
+    const reply = async (text, blocks) => {
+      await deps.slack.post(msg.channel, msg.threadTs, text, blocks);
+      replied = true;
+    };
 
     const replies = msg.threadTs === msg.ts ? [] : await deps.slack.replies(msg.channel, msg.threadTs);
-    if (msg.needsBotInThread && !replies.some((m) => m.bot_id || m.user === msg.botUserId)) {
+    if (msg.needsBotInThread && !botIsIn(replies, msg)) {
       return { outcome: 'ignored', reason: 'thread the bot is not in' };
     }
+    await acknowledge(msg, deps);
 
     if ((await deps.countRecent(userHash, HOUR_MS)) >= deps.rateLimit) {
       await reply(`You've reached the demo limit of ${deps.rateLimit} questions an hour. Try again a bit later.`);
@@ -206,7 +237,20 @@ export async function handleSlackEvent(event, deps) {
     await reply(text, blocks);
     return { outcome: 'answered', status: result.status, rewritten: rw.question, logId: result.log_id };
   } catch (err) {
-    await deps.release(msg.eventKey);
+    // Once a reply is out the claim stays, so a retry can't answer twice.
+    if (!replied) {
+      let canRetry = !deps.lastAttempt;
+      if (claimed) {
+        try {
+          await deps.release(msg.eventKey);
+        } catch (e) {
+          // The retry would see this message as already claimed and stay silent.
+          canRetry = false;
+          deps.warn?.(`Could not free the claim: ${e.message}`);
+        }
+      }
+      if (!canRetry) await apologise(msg, err, deps);
+    }
     throw err;
   }
 }
@@ -223,29 +267,6 @@ export function askForSlack(question, { runId, extra, rewriteCost }) {
   });
 }
 
-export function slackApi(token, fetchImpl = fetch) {
-  async function call(method, body, httpMethod = 'POST') {
-    const url = new URL(`https://slack.com/api/${method}`);
-    const init = { method: httpMethod, headers: { Authorization: `Bearer ${token}` } };
-    if (httpMethod === 'GET') {
-      for (const [k, v] of Object.entries(body)) url.searchParams.set(k, String(v));
-    } else {
-      init.headers['Content-Type'] = 'application/json; charset=utf-8';
-      init.body = JSON.stringify(body);
-    }
-    const res = await fetchImpl(url, init);
-    const data = await res.json();
-    if (!data.ok) throw new Error(`Slack ${method} failed: ${data.error}`);
-    return data;
-  }
-  return {
-    replies: async (channel, ts) => (await call('conversations.replies', { channel, ts, limit: 50 }, 'GET')).messages ?? [],
-    post: (channel, threadTs, text, blocks) =>
-      call('chat.postMessage', { channel, thread_ts: threadTs, text, ...(blocks ? { blocks } : {}), unfurl_links: false }),
-    update: (channel, ts, blocks) => call('chat.update', { channel, ts, blocks }),
-  };
-}
-
 export function productionDeps() {
   requireEnv('SLACK_BOT_TOKEN', 'SLACK_USER_HASH_SALT');
   return {
@@ -259,5 +280,6 @@ export function productionDeps() {
     logTurn: logQuestion,
     salt: process.env.SLACK_USER_HASH_SALT,
     rateLimit: RATE_LIMIT_PER_HOUR,
+    warn: console.warn,
   };
 }

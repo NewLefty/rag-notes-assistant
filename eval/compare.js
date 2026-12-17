@@ -38,9 +38,10 @@ const fmt = (xs, digits = 1, unit = '%') => {
   return xs.length > 1 ? `${f(s.mean)}${unit} (${f(s.min)} to ${f(s.max)})` : `${f(s.mean)}${unit}`;
 };
 const refusals = (s) => Number(s.correct_refusals.split('/')[0]);
+const refusalsOf = runs.length ? runs[0].summary.correct_refusals.split('/')[1] : '?';
 
 console.log(`Question set ${want}, ${runs.length} runs\n`);
-console.log('| Setup | Runs | Overall | Answer accuracy | Correct refusals (of 6) | Cites expected note | Expected note retrieved | Cost per run | Median latency |');
+console.log(`| Setup | Runs | Overall | Answer accuracy | Correct refusals (of ${refusalsOf}) | Cites expected note | Expected note retrieved | Cost per run | Median latency |`);
 console.log('|---|---|---|---|---|---|---|---|---|');
 for (const [label, sums] of groups) {
   console.log(

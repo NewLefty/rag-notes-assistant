@@ -2,6 +2,75 @@
 
 Newest first. Each entry: what was decided, the options considered, and why.
 
+## 2026-12-15: An instant receiver in front of Trigger.dev
+
+- **Problem:** once the bot ran in the cloud, 👀 and feedback clicks took up to 17 seconds. The bot's own work for a click was 0.5 seconds. The rest was Trigger.dev starting a run: 11 to 15 seconds in every run measured.
+- **Options:** (a) accept it; (b) move the whole bot to a Supabase Edge Function; (c) put a small always-ready function in front that handles only 👀 and feedback, and passes questions on. **Chose (c).** It keeps Trigger.dev's retries, run history and schedules for the slow part. Trigger.dev's docs gave no setting that promises to remove the wait (read 2026-12-15).
+- **How it stays safe:** the function checks Slack's signature itself. It forwards the request byte for byte, so Trigger.dev checks the same signature again and drops repeats by event ID. If Trigger.dev can't take a question, Slack gets an error and sends it again. If a click can't be saved, it goes to Trigger.dev, which still handles clicks.
+- **Result:** the function answered Slack in about 0.2 seconds, and a click took about 0.6 seconds from arriving to "Feedback saved". Answers are no faster.
+- **Trade-off:** Slack now depends on Supabase before anything else. If the project is paused, the bot is silent, where before it could say it couldn't reach the notes.
+
+## 2026-12-15: The Slack bot runs in Trigger.dev's cloud
+
+- **Before:** development mode only, so the bot answered only while a program ran on my laptop.
+- **Deployed** to the free plan ($5 of usage a month, no credit card; trigger.dev/pricing, read 2026-12-15). Keys are production environment variables set by hand in the dashboard. The built bundle was scanned: no keys and none of the private redaction terms are in it.
+- **Say so when it fails.** An error used to leave 👀 and silence. Now the thread gets one message on the last attempt: "I can't reach my notes right now" for the database, a general one otherwise. Database calls give up after 20 seconds so there is time to say it.
+- **Keeping the free database awake.** Supabase pauses a free project with low activity over 7 days and says a few database requests a day is typically enough to prevent it (supabase.com/docs/guides/platform/free-project-pausing, read 2026-12-15). A scheduled task makes 2 small reads every 6 hours. Supabase doesn't promise this works.
+
+## 2026-12-15: Find rare names, and stop rejecting correct quotes
+
+- **Problem:** "What about Microsoft Teams?" got "Not in my notes", though one note lists it as an Airtable integration. Two causes. The passage ranked 14th by vector similarity and only 8 are read. And when it was read, the quote check often threw the correct answer away.
+- **Quote check:** it turned bold markers into spaces, so "**Slack**, **Outlook**" never matched a quote of "Slack, Outlook". Markers are now removed instead. Replayed over 955 logged questions, 60 of the 84 quotes it had rejected now pass, and none that passed now fail.
+- **Search options:** more vector results (10 or 12), fusing in keyword search, or keeping the 8 vector results and adding a few that contain the question's rarest words. **Chose the last, adding 2** (`sql/003_rare_words.sql`, mode `vector-rare`). Earlier keyword search hurt because fusion pushed good passages out and common words counted as much as rare ones. Here nothing is pushed out, and a word counts by how few passages contain it.
+- **Result:** `docs/experiments.md`, round 4. 91.7% against 89.4%, at the cost of one refusal.
+
+## 2026-12-15: Slack replies lead with the answer
+
+- **Problem:** long Sources and Quotes lists repeated the same file paths and were hard to read on a phone.
+- **Chose** the answer, then one closed `container` block ("Sources (3), quotes checked") with each note once, by title, and its quotes under it. The block holds at most 10 children (docs.slack.dev, container block, read 2026-12-15), so longer lists end with "And 4 more notes". "Searched for" appears only when the question was reworded.
+- **Feedback** uses Slack's own `feedback_buttons` element. Buttons on older replies still work.
+- Checked with Slack's `blocks.validate` and on a phone.
+
+## 2026-12-15: Reword answers that mention passages, instead of changing the answer prompt
+
+- **Problem:** some answers named the internal passages ("Passage 2 names Slack"), which means nothing to a reader.
+- **Options:** (a) a new rule in the answer prompt (v3); (b) delete the phrase with a text pattern; (c) a second small Claude call that rewords only the answers that mention a passage. Results in `docs/experiments.md`, item 9.
+- **Chose (c).** (a) fixed the wording but dropped the eval from 90.0% to 85.0% and broke a refusal in every run. (b) would leave broken sentences. (c) leaves every other answer untouched and scored 89.4% with every refusal held.
+- **Safety:** quotes are checked before the reword and never change. If the reword fails or still mentions a passage, the original answer is sent. The original stays in the log row (`answer.raw`), and the extra tokens count in the logged cost.
+- **Known risk:** the reworded text itself is not checked against the notes again. The instructions are to change nothing but the wording.
+
+## 2026-12-15: 👀 reaction as the "got it" signal in Slack
+
+- **Problem:** an answer takes several seconds, and when the local task isn't running nothing comes back at all. Both look the same to the person asking.
+- **Options:** (a) post a "working on it" message and edit it later; (b) react to the question with an emoji. **Chose (b):** it adds no clutter to the thread and no extra notification.
+- **Where it runs:** inside the task, after the duplicate check and after the bot confirms the thread is one it answers in. So 👀 means the bot is running and has the message. No 👀 means the task isn't running.
+- **A failed reaction is logged and ignored**, so a missing permission or a retry never blocks the answer.
+- **Needs the `reactions:write` bot scope** (docs.slack.dev, `reactions.add`, read 2026-12-15), so an app installed before this change must add the scope and be reinstalled.
+
+## 2026-12-08: Harder questions go in a separate set; no graph search or corrective retry
+
+- **Why:** the 30 questions mostly need one passage, and retrieval found an expected note for all of them. Harder questions test whether search still holds up when an answer needs facts from 2 or 3 linked notes.
+- **Options:** (a) add them to `eval/questions.json` as v1.2; (b) keep them in their own file. **Chose (b)**, `eval/questions-multihop.json` (version `multihop-v1`): adding them to the main set would make every earlier score incomparable. `run-eval.js --questions` picks the file, `compare.js --questions multihop-v1` compares its runs, and the CI floor stays on v1.1.
+- **Questions:** 7 answerable questions written from the notes, each with an expected answer and every note it needs, plus 2 the notes can't answer (one off-topic but close to the Meta deduplication notes, one asking for a price the notes say isn't published). The owner approved all 9 on 2026-12-08.
+- **Result on the default setup:** 88.9% (83.3 to 94.4), no wrong answers, both refusals every run, at least one needed note in the top 8 for all 7. The misses were partial answers, not search misses (`docs/experiments.md`, item 8).
+- **Graph search (following Obsidian links from the top hits) and notes-first hierarchical search: not started.** They fix notes that search fails to find, and the harder set showed none that cost points. They would also need the indexer to keep link targets, which it strips today.
+- **Corrective retry (search again when the first search looks weak): skipped** for the same reason. Retrieval found a needed note for every answerable question in all 30-question runs and all harder-set runs, so a retry would have nothing to correct.
+- **Next lever if quality matters more:** the answer step. Q20 and Q107 leave out a second fact that sits in a retrieved passage.
+
+## 2026-12-08: No reranker
+
+- **Tried:** vector search for the 30 closest chunks, Voyage `rerank-3` scores them against the question, the best 8 go to Claude (`src/rerank.js`, switch `--rerank` or `NOTES_RERANK=1`).
+- **Provider:** OpenRouter serves `mongodb/rerank-3` on its `/api/v1/rerank` endpoint with the existing key, so no Voyage account was needed. Listed at $0.05 per million tokens (OpenRouter rerank catalog, `openrouter.ai/api/v1/rerank/models`, read 2026-12-08). Voyage's own page lists the same price with the first 200 million tokens free (docs.voyageai.com/docs/pricing, read 2026-12-04); that free allowance belongs to a direct Voyage account, and OpenRouter's catalog shows no free tier, so cost was counted at the list price.
+- **Result:** 87.2% against 90.0% without it (3 runs each). It fixed Q10 in every run and broke the Q30 refusal in every run, and doubled the cost per question ($0.0013 against $0.0007). Retrieval recall was already 100%, so a reranker could only reorder passages that were already found. **Not adopted.** The code stays, off by default, for the harder question set or a larger index.
+
+## 2026-12-08: Answer prompt v2 becomes the default; effort stays low
+
+- **Problem:** 4 to 6 answers per run were right but partial: they gave the headline fact and left out a second condition the passage states.
+- **Options:** (a) prompt v2, which asks for every condition, limit, exception, unit or recommendation the passage gives that bears on the question, and drops the two-to-five-sentence cap; (b) effort `medium` instead of `low` with the old prompt; (c) both. Each was measured on its own, 3 runs (`docs/experiments.md`, round 2). (c) was not run because (b) made things worse.
+- **Chose (a).** 90.0% (88.3 to 91.7) against 89.4% (86.7 to 93.3), 6 of 6 refusals every run, partial answers down to 3 to 5 per run, cost per question $0.00067 against $0.00064. The gain is inside run-to-run noise, so this is "no worse and a better worst run", not a proven improvement. Median latency rose from 1.6 to 2.2 seconds because answers are longer. Effort `medium` scored 87.2%, missed a refusal once, cost 27% more and took 3.1 seconds.
+- **Switches:** `--prompt v1|v2` and `--effort` on `run-eval.js`, or `NOTES_PROMPT` and `NOTES_EFFORT`; every history line records the settings it ran with. `eval/baseline.json` now holds the prompt v2 runs: mean 90.0%, CI floor 88.3%.
+- **Slack bot (Build 2b):** it calls the same `askNotes`, so it picks up prompt v2 the next time its code is loaded. It has only ever run in Trigger.dev's development mode, which runs the local code, so a restarted `trigger dev` uses v2 at once. There is no production deployment to update; a future deploy would include v2. The 10 multi-turn cases passed 10 of 10 on the new default.
+
 ## 2026-12-04: Slack conversation on Trigger.dev (Build 2b, demo)
 
 - **Goal:** ask the notes assistant in a test Slack workspace and have follow-ups understand the thread. One workspace, one test channel and direct messages. Not distributed, not production.
@@ -42,7 +111,7 @@ Newest first. Each entry: what was decided, the options considered, and why.
 
 ## 2026-12-04: Index only the wiki/ folders, and skip each vault's hot.md
 
-- **Scope (decided by Donald):** the `wiki/` folder of four Obsidian vaults: Google (ads, GA4 and Google Tag Manager tracking), Meta, Airtable, and local AI visibility. Not `raw/`, which holds copied articles and transcripts. 792 notes, about 580,000 words.
+- **Scope (decided by the owner):** the `wiki/` folder of four Obsidian vaults: Google (ads, GA4 and Google Tag Manager tracking), Meta, Airtable, and local AI visibility. Not `raw/`, which holds copied articles and transcripts. 792 notes, about 580,000 words.
 - **Scan before indexing:** every note was searched for client names, keys and tokens, account IDs, emails, phone numbers and private links, and every hit was read by hand. No secrets were found. `hot.md` in each vault is a working cache about the last update run, not knowledge, so it is excluded.
 
 ## 2026-12-04: Two chunkers, so the eval can say whether the note structure helps
@@ -70,7 +139,7 @@ Newest first. Each entry: what was decided, the options considered, and why.
 - **Answers:** Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API, effort `low`. Answering from 8 short passages is grounded extraction, not hard reasoning, and Haiku costs $0.10 / $0.50 per million input / output tokens (platform.claude.com pricing page, read 2026-12-04), about $0.001 a question.
 - **Judge:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), $2 / $10 per million, a stronger model than the one it grades. It uses Anthropic's server-side fallback (`fallbacks: "default"`), so a rare safety decline is retried on another model instead of losing the verdict.
 - **Embeddings:** voyage-4 (1,024 numbers per chunk) through OpenRouter at $0.06 per million tokens (OpenRouter embeddings catalog, read 2026-12-04), about $0.06 per full index build. OpenRouter was used because the key already existed, so no new account was needed.
-- **Anthropic directly rather than through OpenRouter for Claude:** the official SDK, structured JSON output guaranteed by the API, and exact usage numbers for the cost log. Donald approved a $5 credit purchase for it.
+- **Anthropic directly rather than through OpenRouter for Claude:** the official SDK, structured JSON output guaranteed by the API, and exact usage numbers for the cost log. The owner approved a $5 credit purchase for it.
 
 ## 2026-12-04: Answers are JSON, and code checks every citation
 
@@ -86,7 +155,7 @@ Newest first. Each entry: what was decided, the options considered, and why.
 
 ## 2026-12-04: Eval design
 
-- 30 questions approved by Donald: 24 with answers written from specific notes, 6 that should get "not in my notes" (5 off-topic, 1 near miss where the notes say their sources don't cover it).
+- 30 questions approved by the owner: 24 with answers written from specific notes, 6 that should get "not in my notes" (5 off-topic, 1 near miss where the notes say their sources don't cover it).
 - Some facts live in more than one note (for example Airtable's plan limits). Those questions list every note that states the fact, so citing any of them counts.
 - Scores: answer accuracy (Claude judge, correct 1, partial 0.5, wrong 0, wrongly refused 0), whether a citation points to an expected note, whether an expected note was retrieved at all (separates search misses from answer misses), and correct refusals. The overall score is points out of 30.
 - `--check-baseline` exits with an error if the overall score falls below `eval/baseline.json`, for use in CI once the repo is on GitHub.

@@ -14,7 +14,7 @@ const flag = (name) => {
 
 const usage = `Usage:
   node src/cli.js index [--index heading-v1|fixed-v1] [--dry-run]
-  node src/cli.js ask "question" [--index heading-v1] [--mode hybrid|vector] [--json]`;
+  node src/cli.js ask "question" [--index heading-v1] [--mode vector-rare|vector|hybrid] [--json]`;
 
 try {
   if (cmd === 'index') {
