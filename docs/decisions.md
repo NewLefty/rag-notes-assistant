@@ -71,7 +71,7 @@ Newest first. Each entry: what was decided, the options considered, and why.
 - **Switches:** `--prompt v1|v2` and `--effort` on `run-eval.js`, or `NOTES_PROMPT` and `NOTES_EFFORT`; every history line records the settings it ran with. `eval/baseline.json` now holds the prompt v2 runs: mean 90.0%, CI floor 88.3%.
 - **Slack bot (Build 2b):** it calls the same `askNotes`, so it picks up prompt v2 the next time its code is loaded. It has only ever run in Trigger.dev's development mode, which runs the local code, so a restarted `trigger dev` uses v2 at once. There is no production deployment to update; a future deploy would include v2. The 10 multi-turn cases passed 10 of 10 on the new default.
 
-## 2026-12-04: Slack conversation on Trigger.dev (Build 2b, demo)
+## 2026-12-04: Slack conversation on Trigger.dev (Build 2b)
 
 - **Goal:** ask the notes assistant in a test Slack workspace and have follow-ups understand the thread. One workspace, one test channel and direct messages. Not distributed, not production.
 - **Receiving Slack's events. Options:** (a) Trigger.dev's hosted webhook endpoint with the Slack source from `@trigger.dev/slack`; (b) a small receiver of our own (for example a Netlify function) that checks the signature and calls `tasks.trigger()`; (c) Trigger.dev's `slack()` agent connector. **Chose (a).** Before our code runs it checks Slack's HMAC signature over the raw body with a 5 minute timestamp window, answers Slack's URL check, stores the delivery and acknowledges at once (Slack wants a 2xx "within three seconds"), and drops Slack's retries by `event_id` (Trigger.dev docs, webhooks pages updated 2026-11-17 and 2026-11-30, and the verifier config in `@trigger.dev/core` 4.9.3). Button clicks, which Slack sends as a form field, arrive on the same URL as parsed JSON. (b) needs a second host. (c) builds on Slack's agent surfaces (`agent_view`, split view), which Slack lists as "Available on paid plans" (Slack help center, "Manage AI agents and assistants in Slack", read 2026-12-04); the free test workspace gets a plain bot that answers in threads. A free workspace may install up to 10 apps, custom apps included (Slack help center, "Usage limits for free workspaces", read 2026-12-04).
@@ -123,7 +123,7 @@ Newest first. Each entry: what was decided, the options considered, and why.
 
 ## 2026-12-04: Supabase Postgres with pgvector, exact search, a new free project
 
-- **Options:** Pinecone or another vector database; pgvector in the existing license-lookup demo project; a new free Supabase project.
+- **Options:** Pinecone or another vector database; pgvector in the existing license-lookup project; a new free Supabase project.
 - **Chose a new project (`notes-assistant`).** Postgres holds the vectors, a full-text index and the question log in one place, which keeps hybrid search to two SQL functions and lets the log be queried with plain SQL later. A separate project keeps the demos apart. Cost $0 on the free plan; the index uses about 40 MB of 500 MB.
 - **No approximate vector index.** Each search scans one index's 2,500 to 2,900 rows exactly, which takes milliseconds and never misses a match. HNSW would be the next step at around 100,000 rows.
 - **Row level security on, no policies:** only the service-role key, kept in a local `.env`, can read or write.

@@ -2,12 +2,12 @@
 
 **Portfolio project, not production.** A question-answering assistant over my own marketing knowledge base: about 800 Obsidian notes on Google Ads, GA4 and Google Tag Manager tracking, Meta ads and the Conversions API, Airtable, and local AI visibility. Every answer cites the note and heading it came from, with a quote that code checks against the notes. When the notes don't cover a question, it says "Not in my notes" instead of guessing.
 
-The command-line tool runs locally and as an MCP tool (`ask_notes`) that Claude Code or Claude Desktop can call, and as a Slack bot demo that holds a conversation in a thread and runs in the cloud (see [Use it in Slack](#use-it-in-slack-demo)). It is not a production service.
+The command-line tool runs locally and as an MCP tool (`ask_notes`) that Claude Code or Claude Desktop can call, and as a Slack bot that holds a conversation in a thread and runs in the cloud (see [Use it in Slack](#use-it-in-slack)). It is not a production service.
 
 ## Status
 
 - **Built and tested 2026-12-04** (command line, MCP tool and Slack conversation). Search and answer settings were re-tested on 2026-12-08 and 2026-12-15.
-- **Running in the cloud since 2026-12-15:** the Slack bot answers from Supabase and Trigger.dev, both on free plans, with nothing running on my laptop. It is a demo in one test workspace and only I use it.
+- **Running in the cloud since 2026-12-15:** the Slack bot answers from Supabase and Trigger.dev, both on free plans, with nothing running on my laptop. It runs in one workspace and only I use it.
 - **Real:** the notes, the index (Supabase Postgres with pgvector), the Claude and voyage-4 API calls, the eval runs and their scores.
 - **Not included in this repo:** the notes themselves, the private redaction list, `.env`, and per-run eval result files. No CI yet.
 
@@ -140,9 +140,9 @@ Add this to Claude Desktop's config file (on a Mac: `~/Library/Application Suppo
 }
 ```
 
-## Use it in Slack (demo)
+## Use it in Slack
 
-**Demo, one test workspace.** Mention the bot in a channel or message it directly, and it answers in a thread: the answer first, then one closed "Sources" section that opens to show each note with its quotes. Follow-ups in the same thread understand what came before, so they don't need another mention. When a message is too vague, it asks one clarifying question instead of guessing.
+**One workspace, only me.** Mention the bot in a channel or message it directly, and it answers in a thread: the answer first, then one closed "Sources" section that opens to show each note with its quotes. Follow-ups in the same thread understand what came before, so they don't need another mention. When a message is too vague, it asks one clarifying question instead of guessing.
 
 ```
 You:   @notes-assistant How many automation runs does Airtable's Free plan include?
@@ -206,7 +206,7 @@ Scoring: Claude Sonnet 5.5 grades each answer against the expected answer with a
 - Answers can still leave out a second condition the note states (3 to 5 of 24 per eval run).
 - Supabase pauses free projects that see little use for a week. The scheduled reads are meant to prevent that but don't guarantee it. If it happens, the Slack bot goes silent until the project is restored from the Supabase dashboard.
 - A fact the notes mention only in passing can still be missed: on 160 test questions about such details, the right passage reached the answer step for 149.
-- The Slack bot is a demo in one test workspace, running on Trigger.dev's and Supabase's free plans. It stops if a plan's monthly allowance runs out. It is a plain bot that answers in threads, not one of Slack's AI agent apps, which Slack lists for paid plans.
+- The Slack bot runs in one workspace, running on Trigger.dev's and Supabase's free plans. It stops if a plan's monthly allowance runs out. It is a plain bot that answers in threads, not one of Slack's AI agent apps, which Slack lists for paid plans.
 - The multi-turn eval fixes the earlier turns as text, so it tests one rewrite at a time, not a whole live conversation.
 - No web page yet. Not used by anyone but me, not production.
 
